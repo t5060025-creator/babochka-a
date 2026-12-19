@@ -31,4 +31,38 @@ public class MainActivity extends Activity {
       public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
         return ld.shouldInterceptRequest(r.getUrl());
       }
-      public boolean shouldOverrid
+      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        if ("appassets.androidplatform.net".equals(r.getUrl().getHost())) return false;
+        startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl()));
+        return true;
+      }
+    });
+    web.setWebChromeClient(new WebChromeClient() {
+      public void onPermissionRequest(final PermissionRequest q) {
+        runOnUiThread(() -> q.grant(q.getResources()));
+      }
+      public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (fileCb != null) fileCb.onReceiveValue(null);
+        fileCb = cb;
+        try { startActivityForResult(p.createIntent(), 7); }
+        catch (Exception e) { fileCb = null; return false; }
+        return true;
+      }
+    });
+    web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+  }
+
+  @Override
+  protected void onActivityResult(int q, int r, Intent d) {
+    super.onActivityResult(q, r, d);
+    if (q == 7 && fileCb != null) {
+      fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r, d));
+      fileCb = null;
+    }
+  }
+
+  @Override
+  public void onBackPressed() {
+    if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+  }
+}
